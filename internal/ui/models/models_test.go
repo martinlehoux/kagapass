@@ -12,6 +12,7 @@ import (
 	"github.com/martinlehoux/kagapass/internal/clipboard"
 	"github.com/martinlehoux/kagapass/internal/testor"
 	"github.com/martinlehoux/kagapass/internal/types"
+	"github.com/stretchr/testify/assert"
 )
 
 var unlockDatabase = &UnlockDatabase{
@@ -420,32 +421,64 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	os.Setenv("HOME", tmpDir)
 	defer os.Setenv("HOME", originalHome)
 
+	// Create config directory
+	configDir := filepath.Join(tmpDir, ".config", "kagapass")
+	err = os.MkdirAll(configDir, 0o755)
+	assert.NoError(t, err, "Failed to create config dir")
+
+	// Create a database list file with a test database
+	dbList := types.DatabaseList{
+		Databases: []types.Database{
+			{
+				Name:         "test.kdbx",
+				Path:         "/nonexistent/path/test.kdbx",
+				LastAccessed: time.Now(),
+			},
+		},
+		LastUsed: "", // Don't auto-unlock on init
+	}
+
+	dbListJSON, err := json.Marshal(dbList)
+	if err != nil {
+		t.Fatalf("Failed to marshal database list: %v", err)
+	}
+
+	err = os.WriteFile(filepath.Join(configDir, "databases.json"), dbListJSON, 0o644)
+	if err != nil {
+		t.Fatalf("Failed to write database list: %v", err)
+	}
+
+	// Create empty config file
+	configJSON := `{"clipboard_clear_seconds": 30}`
+	err = os.WriteFile(filepath.Join(configDir, "config.json"), []byte(configJSON), 0o644)
+	if err != nil {
+		t.Fatalf("Failed to write config: %v", err)
+	}
+
 	// Create app model
 	app, err := NewAppModel()
 	if err != nil {
 		t.Fatalf("Failed to create app model: %v", err)
 	}
 
-	// Create a database entry (simulating a real KeePass file)
-	// db := types.Database{
-	// 	Name:         "real.kdbx",
-	// 	Path:         "/nonexistent/path/real.kdbx",
-	// 	LastAccessed: time.Now(),
-	// }
-
-	// Step 1: Simulate TryKeyringUnlockMsg (what happens when you press Enter on a database)
-	// tryUnlockMsg := TryKeyringUnlockMsg{Database: &db}
-	app1, cmd1 := app.Update(testor.KeyMsgRune('a')) //	TODO
+	// Step 1: Press Enter on the first database (simulates user selecting database)
+	app1, cmd1 := app.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
 	if cmd1 == nil {
-		t.Error("Expected command from TryKeyringUnlockMsg, got nil")
+		t.Error("Expected command from Enter key, got nil")
 		return
 	}
 
-	// Execute the command
+	// Execute the command - this triggers unlockDatabase.Handle()
+	// Since there's no password in keyring and no password provided, it should fail
 	msg1 := cmd1()
 
-	// Step 2: Handle the resulting message (should be SwitchScreenMsg to password screen)
+	// Step 2: Handle the resulting message (should be DatabaseUnlockFailed)
+	if _, ok := msg1.(DatabaseUnlockFailed); !ok {
+		t.Errorf("Expected DatabaseUnlockFailed message, got %T", msg1)
+		return
+	}
+
 	app2, cmd2 := app1.Update(msg1)
 
 	// Verify we switched to password input screen
@@ -453,14 +486,15 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	if !strings.Contains(view, "Enter Master Password") {
 		t.Error("Expected to switch to password input screen")
 	}
-	if !strings.Contains(view, "real.kdbx") {
+	if !strings.Contains(view, "test.kdbx") {
 		t.Error("Expected password screen to show database name")
 	}
 
-	// The unlock flow is working correctly:
-	// 1. TryKeyringUnlockMsg received
-	// 2. No stored password found, switch to password screen
-	// 3. Password screen displayed correctly
+	// Verify the unlock flow is working correctly:
+	// 1. Enter key pressed on database
+	// 2. UnlockDatabase.Handle() called with empty password
+	// 3. No stored password found, returns DatabaseUnlockFailed
+	// 4. App switches to password screen
 
 	// Verify cmd2 is nil (no further commands after screen switch)
 	if cmd2 != nil {
