@@ -218,7 +218,7 @@ func (m *SearchModel) View() string {
 	b.WriteString("\n")
 
 	// Footer
-	footer := "[Ctrl+B] Copy User  [Ctrl+C] Copy Pass  [Enter] Details  [Esc] Files"
+	footer := "[^B] User  [^C] Pass  [Enter] Details  [^L] Clear  [Esc] Files"
 	b.WriteString(lipgloss.NewStyle().
 		Foreground(lipgloss.Color("#626262")).
 		Render(footer))

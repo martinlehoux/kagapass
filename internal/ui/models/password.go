@@ -96,7 +96,7 @@ func (m *PasswordModel) View() string {
 	b.WriteString(inputStyle.Render(maskedPassword) + "\n\n")
 
 	// Footer
-	footer := "[Enter] Unlock  [Esc] Back  [Ctrl+L] Clear"
+	footer := "[Enter] Unlock  [Esc] Back  [^L] Clear"
 	b.WriteString(lipgloss.NewStyle().
 		Foreground(lipgloss.Color("#626262")).
 		Render(footer))

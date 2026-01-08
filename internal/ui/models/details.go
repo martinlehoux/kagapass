@@ -136,7 +136,7 @@ func (m *DetailsModel) View() string {
 	b.WriteString("\n")
 
 	// Footer
-	footer := "[Ctrl+B] Copy User  [Ctrl+C] Copy Pass  [Ctrl+P] Toggle Pass  [Esc] Back"
+	footer := "[^B] User  [^C] Pass  [^G] Gen  [^P] Show  [Esc] Back"
 	b.WriteString(lipgloss.NewStyle().
 		Foreground(lipgloss.Color("#626262")).
 		Render(footer))
