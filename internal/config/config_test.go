@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/martinlehoux/kagapass/internal/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLoadConfigDefault(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "kagapass-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	originalHome := os.Getenv("HOME")
@@ -20,38 +20,21 @@ func TestLoadConfigDefault(t *testing.T) {
 	defer os.Setenv("HOME", originalHome)
 
 	manager, err := New()
-	if err != nil {
-		t.Fatalf("New() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	config, err := manager.LoadConfig()
-	if err != nil {
-		t.Fatalf("LoadConfig() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Check default values
 	expectedDefault := types.DefaultConfig()
-	if config.ClipboardClearSeconds != expectedDefault.ClipboardClearSeconds {
-		t.Errorf("Expected ClipboardClearSeconds %d, got %d",
-			expectedDefault.ClipboardClearSeconds, config.ClipboardClearSeconds)
-	}
-
-	if config.SearchDebounceMs != expectedDefault.SearchDebounceMs {
-		t.Errorf("Expected SearchDebounceMs %d, got %d",
-			expectedDefault.SearchDebounceMs, config.SearchDebounceMs)
-	}
-
-	if config.MaxSearchResults != expectedDefault.MaxSearchResults {
-		t.Errorf("Expected MaxSearchResults %d, got %d",
-			expectedDefault.MaxSearchResults, config.MaxSearchResults)
-	}
+	assert.Equal(t, expectedDefault.ClipboardClearSeconds, config.ClipboardClearSeconds)
+	assert.Equal(t, expectedDefault.SearchDebounceMs, config.SearchDebounceMs)
+	assert.Equal(t, expectedDefault.MaxSearchResults, config.MaxSearchResults)
 }
 
 func TestSaveAndLoadConfig(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "kagapass-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	originalHome := os.Getenv("HOME")
@@ -59,9 +42,7 @@ func TestSaveAndLoadConfig(t *testing.T) {
 	defer os.Setenv("HOME", originalHome)
 
 	manager, err := New()
-	if err != nil {
-		t.Fatalf("New() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Create custom config
 	customConfig := types.Config{
@@ -73,33 +54,21 @@ func TestSaveAndLoadConfig(t *testing.T) {
 	}
 
 	// Save config
-	if err := manager.SaveConfig(customConfig); err != nil {
-		t.Fatalf("SaveConfig() failed: %v", err)
-	}
+	err = manager.SaveConfig(customConfig)
+	require.NoError(t, err)
 
 	// Load config
 	loadedConfig, err := manager.LoadConfig()
-	if err != nil {
-		t.Fatalf("LoadConfig() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Verify values
-	if loadedConfig.ClipboardClearSeconds != customConfig.ClipboardClearSeconds {
-		t.Errorf("Expected ClipboardClearSeconds %d, got %d",
-			customConfig.ClipboardClearSeconds, loadedConfig.ClipboardClearSeconds)
-	}
-
-	if loadedConfig.DefaultDatabasePath != customConfig.DefaultDatabasePath {
-		t.Errorf("Expected DefaultDatabasePath %s, got %s",
-			customConfig.DefaultDatabasePath, loadedConfig.DefaultDatabasePath)
-	}
+	assert.Equal(t, customConfig.ClipboardClearSeconds, loadedConfig.ClipboardClearSeconds)
+	assert.Equal(t, customConfig.DefaultDatabasePath, loadedConfig.DefaultDatabasePath)
 }
 
 func TestLoadDatabaseListEmpty(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "kagapass-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	originalHome := os.Getenv("HOME")
@@ -107,29 +76,18 @@ func TestLoadDatabaseListEmpty(t *testing.T) {
 	defer os.Setenv("HOME", originalHome)
 
 	manager, err := New()
-	if err != nil {
-		t.Fatalf("New() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	dbList, err := manager.LoadDatabaseList()
-	if err != nil {
-		t.Fatalf("LoadDatabaseList() failed: %v", err)
-	}
+	require.NoError(t, err)
 
-	if len(dbList.Databases) != 0 {
-		t.Errorf("Expected empty database list, got %d databases", len(dbList.Databases))
-	}
-
-	if dbList.LastUsed != "" {
-		t.Errorf("Expected empty LastUsed, got %s", dbList.LastUsed)
-	}
+	assert.Empty(t, dbList.Databases)
+	assert.Empty(t, dbList.LastUsed)
 }
 
 func TestSaveAndLoadDatabaseList(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "kagapass-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	originalHome := os.Getenv("HOME")
@@ -137,9 +95,7 @@ func TestSaveAndLoadDatabaseList(t *testing.T) {
 	defer os.Setenv("HOME", originalHome)
 
 	manager, err := New()
-	if err != nil {
-		t.Fatalf("New() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Create test database list
 	testDB := types.Database{
@@ -153,37 +109,22 @@ func TestSaveAndLoadDatabaseList(t *testing.T) {
 	}
 
 	// Save database list
-	if err := manager.SaveDatabaseList(dbList); err != nil {
-		t.Fatalf("SaveDatabaseList() failed: %v", err)
-	}
+	err = manager.SaveDatabaseList(dbList)
+	require.NoError(t, err)
 
 	// Load database list
 	loadedList, err := manager.LoadDatabaseList()
-	if err != nil {
-		t.Fatalf("LoadDatabaseList() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Verify values
-	if len(loadedList.Databases) != 1 {
-		t.Errorf("Expected 1 database, got %d", len(loadedList.Databases))
-	}
-
-	if loadedList.Databases[0].Name != testDB.Name {
-		t.Errorf("Expected database name %s, got %s",
-			testDB.Name, loadedList.Databases[0].Name)
-	}
-
-	if loadedList.LastUsed != testDB.Path {
-		t.Errorf("Expected LastUsed %s, got %s",
-			testDB.Path, loadedList.LastUsed)
-	}
+	assert.Len(t, loadedList.Databases, 1)
+	assert.Equal(t, testDB.Name, loadedList.Databases[0].Name)
+	assert.Equal(t, testDB.Path, loadedList.LastUsed)
 }
 
 func TestCorruptedConfigFile(t *testing.T) {
 	tmpDir, err := os.MkdirTemp("", "kagapass-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	originalHome := os.Getenv("HOME")
@@ -191,26 +132,18 @@ func TestCorruptedConfigFile(t *testing.T) {
 	defer os.Setenv("HOME", originalHome)
 
 	manager, err := New()
-	if err != nil {
-		t.Fatalf("New() failed: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Write corrupted JSON to config file
 	configPath := filepath.Join(tmpDir, ".config", "kagapass", "config.json")
-	if err := os.WriteFile(configPath, []byte("invalid json{"), 0644); err != nil {
-		t.Fatalf("Failed to write corrupted config: %v", err)
-	}
+	err = os.WriteFile(configPath, []byte("invalid json{"), 0o644)
+	require.NoError(t, err)
 
 	// Should return default config when file is corrupted
 	config, err := manager.LoadConfig()
-	if err == nil {
-		t.Error("Expected error when loading corrupted config, got nil")
-	}
+	assert.Error(t, err)
 
 	// Should still have some default values even on error
 	expectedDefault := types.DefaultConfig()
-	if config.ClipboardClearSeconds != expectedDefault.ClipboardClearSeconds {
-		t.Errorf("Expected default ClipboardClearSeconds %d, got %d",
-			expectedDefault.ClipboardClearSeconds, config.ClipboardClearSeconds)
-	}
+	assert.Equal(t, expectedDefault.ClipboardClearSeconds, config.ClipboardClearSeconds)
 }

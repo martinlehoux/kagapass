@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/martinlehoux/kagapass/internal/testor"
 	"github.com/martinlehoux/kagapass/internal/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var unlockDatabase = &UnlockDatabase{
@@ -30,9 +30,7 @@ func TestFileSelectModelWithDatabases(t *testing.T) {
 	}
 
 	model := NewFileSelectModel(dbList, unlockDatabase)
-	if len(model.databases.Databases) != 2 {
-		t.Errorf("Expected 2 databases, got %d", len(model.databases.Databases))
-	}
+	assert.Len(t, model.databases.Databases, 2)
 }
 
 func TestFileSelectModelNavigation(t *testing.T) {
@@ -48,28 +46,20 @@ func TestFileSelectModelNavigation(t *testing.T) {
 
 	// Test down navigation
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
-	if model.cursor != 1 {
-		t.Errorf("Expected cursor at 1 after down, got %d", model.cursor)
-	}
+	assert.Equal(t, 1, model.cursor)
 
 	// Test up navigation
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyUp})
-	if model.cursor != 0 {
-		t.Errorf("Expected cursor at 0 after up, got %d", model.cursor)
-	}
+	assert.Equal(t, 0, model.cursor)
 
 	// Test up at beginning (should stay at 0)
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyUp})
-	if model.cursor != 0 {
-		t.Errorf("Expected cursor to stay at 0 at beginning, got %d", model.cursor)
-	}
+	assert.Equal(t, 0, model.cursor)
 
 	// Move to end
 	model.cursor = 2
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
-	if model.cursor != 2 {
-		t.Errorf("Expected cursor to stay at 2 at end, got %d", model.cursor)
-	}
+	assert.Equal(t, 2, model.cursor)
 }
 
 func TestFileSelectModelInputMode(t *testing.T) {
@@ -77,13 +67,9 @@ func TestFileSelectModelInputMode(t *testing.T) {
 
 	// Enter input mode
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Error("Expected input mode to be true after pressing 'a'")
-	}
+	assert.True(t, model.databaseInput.Focused())
 
-	if model.status.Render() != "" {
-		t.Error("Expected no status message when entering input mode")
-	}
+	assert.Empty(t, model.status.Render())
 
 	// Type some text
 	model, _ = model.Update(testor.KeyMsgRune('t'))
@@ -91,38 +77,25 @@ func TestFileSelectModelInputMode(t *testing.T) {
 	model, _ = model.Update(testor.KeyMsgRune('s'))
 	model, _ = model.Update(testor.KeyMsgRune('t'))
 
-	if model.databaseInput.Value() != "test" {
-		t.Errorf("Expected input text 'test', got '%s'", model.databaseInput.Value())
-	}
+	assert.Equal(t, "test", model.databaseInput.Value())
 
 	// Test backspace
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
-	if model.databaseInput.Value() != "tes" {
-		t.Errorf("Expected input text 'tes' after backspace, got '%s'", model.databaseInput.Value())
-	}
+	assert.Equal(t, "tes", model.databaseInput.Value())
 
 	// Exit input mode with Esc
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if model.databaseInput.Focused() {
-		t.Error("Expected input mode to be false after Esc")
-	}
+	assert.False(t, model.databaseInput.Focused())
 
-	if model.databaseInput.Value() != "" {
-		t.Errorf("Expected empty input text after Esc, got '%s'", model.databaseInput.Value())
-	}
+	assert.Empty(t, model.databaseInput.Value())
 }
 
 func TestFileSelectModelView(t *testing.T) {
 	model := NewFileSelectModel(types.DatabaseList{}, unlockDatabase)
 
 	view := model.View()
-	if view == "" {
-		t.Error("Expected non-empty view")
-	}
-
-	if !strings.Contains(view, "KagaPass") {
-		t.Error("Expected view to contain 'KagaPass'")
-	}
+	assert.NotEmpty(t, view)
+	assert.Contains(t, view, "KagaPass")
 
 	// Test with databases
 	dbList := types.DatabaseList{
@@ -134,9 +107,7 @@ func TestFileSelectModelView(t *testing.T) {
 	model = NewFileSelectModel(dbList, unlockDatabase)
 	view = model.View()
 
-	if !strings.Contains(view, "test.kdbx") {
-		t.Error("Expected view to contain database name")
-	}
+	assert.Contains(t, view, "test.kdbx")
 }
 
 func TestSearchModelSearch(t *testing.T) {
@@ -150,25 +121,19 @@ func TestSearchModelSearch(t *testing.T) {
 	model.searchInput = "github"
 	model.search()
 
-	if len(model.filteredItems) != 2 {
-		t.Errorf("Expected 2 filtered items for 'github', got %d", len(model.filteredItems))
-	}
+	assert.Len(t, model.filteredItems, 2)
 
 	// Search for something that doesn't exist
 	model.searchInput = "nonexistent"
 	model.search()
 
-	if len(model.filteredItems) != 0 {
-		t.Errorf("Expected 0 filtered items for 'nonexistent', got %d", len(model.filteredItems))
-	}
+	assert.Empty(t, model.filteredItems)
 
 	// Empty search should return no results
 	model.searchInput = ""
 	model.search()
 
-	if len(model.filteredItems) != 0 {
-		t.Errorf("Expected 0 filtered items for empty search, got %d", len(model.filteredItems))
-	}
+	assert.Empty(t, model.filteredItems)
 }
 
 func TestSearchModelNavigation(t *testing.T) {
@@ -182,20 +147,14 @@ func TestSearchModelNavigation(t *testing.T) {
 	model.search()
 
 	// Should have 3 results
-	if len(model.filteredItems) != 3 {
-		t.Errorf("Expected 3 filtered items, got %d", len(model.filteredItems))
-	}
+	assert.Len(t, model.filteredItems, 3)
 
 	// Test navigation
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyDown})
-	if model.cursor != 1 {
-		t.Errorf("Expected cursor at 1, got %d", model.cursor)
-	}
+	assert.Equal(t, 1, model.cursor)
 
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyUp})
-	if model.cursor != 0 {
-		t.Errorf("Expected cursor at 0, got %d", model.cursor)
-	}
+	assert.Equal(t, 0, model.cursor)
 }
 
 func TestDetailsModelView(t *testing.T) {
@@ -212,22 +171,12 @@ func TestDetailsModelView(t *testing.T) {
 	// Test view with entry
 	view := model.View()
 
-	if !strings.Contains(view, entry.Title) {
-		t.Error("Expected view to contain entry title")
-	}
-
-	if !strings.Contains(view, entry.Username) {
-		t.Error("Expected view to contain entry username")
-	}
+	assert.Contains(t, view, entry.Title)
+	assert.Contains(t, view, entry.Username)
 
 	// Password should be masked
-	if strings.Contains(view, entry.Password) {
-		t.Error("Password should not appear in plain text in view")
-	}
-
-	if !strings.Contains(view, "************") {
-		t.Error("Expected masked password in view")
-	}
+	assert.NotContains(t, view, entry.Password, "Password should not appear in plain text")
+	assert.Contains(t, view, "************")
 }
 
 func TestPasswordModelInput(t *testing.T) {
@@ -241,21 +190,15 @@ func TestPasswordModelInput(t *testing.T) {
 	model, _ = model.Update(testor.KeyMsgRune('s'))
 	model, _ = model.Update(testor.KeyMsgRune('s'))
 
-	if model.password != "pass" {
-		t.Errorf("Expected password 'pass', got '%s'", model.password)
-	}
+	assert.Equal(t, "pass", model.password)
 
 	// Test backspace
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyBackspace})
-	if model.password != "pas" {
-		t.Errorf("Expected password 'pas' after backspace, got '%s'", model.password)
-	}
+	assert.Equal(t, "pas", model.password)
 
 	// Test clear with Ctrl+L
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyCtrlL})
-	if model.password != "" {
-		t.Errorf("Expected empty password after Ctrl+L, got '%s'", model.password)
-	}
+	assert.Empty(t, model.password)
 }
 
 func TestPasswordModelView(t *testing.T) {
@@ -266,35 +209,24 @@ func TestPasswordModelView(t *testing.T) {
 	model := NewPasswordModel(unlockDatabase, func() {}, db)
 
 	view := model.View()
-	if !strings.Contains(view, "Enter Master Password") {
-		t.Error("Expected view to contain password prompt")
-	}
+	assert.Contains(t, view, "Enter Master Password")
 
 	view = model.View()
-	if !strings.Contains(view, "test.kdbx") {
-		t.Error("Expected view to contain database name")
-	}
+	assert.Contains(t, view, "test.kdbx")
 
 	// Type some password
 	model.password = "secret"
 	view = model.View()
 
 	// Password should be masked
-	if strings.Contains(view, "secret") {
-		t.Error("Password should not appear in plain text in view")
-	}
-
-	if !strings.Contains(view, "••••••") {
-		t.Error("Expected masked password characters in view")
-	}
+	assert.NotContains(t, view, "secret", "Password should not appear in plain text")
+	assert.Contains(t, view, "••••••")
 }
 
 func TestAppModelEscKeyInDatabaseSelection(t *testing.T) {
 	// Create temporary directory for testing
 	tmpDir, err := os.MkdirTemp("", "kagapass-esc-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	// Override home directory for testing
@@ -304,43 +236,31 @@ func TestAppModelEscKeyInDatabaseSelection(t *testing.T) {
 
 	// Create app model (starts on file selection screen)
 	app, err := NewAppModel()
-	if err != nil {
-		t.Fatalf("Failed to create app model: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Should start on file selection screen
 	view := app.View()
-	if view == "" {
-		t.Error("App view should not be empty")
-	}
+	assert.NotEmpty(t, view)
 
 	// Press Esc - should quit the application
 	newModel, cmd := app.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
 	// Check if quit command was returned
-	if cmd == nil {
-		t.Error("Expected quit command when pressing Esc on file selection screen, got nil")
-	} else {
+	if assert.NotNil(t, cmd) {
 		// Execute the command to see what message it returns
 		msg := cmd()
 		quitMsg := tea.Quit()
-		if msg != quitMsg {
-			t.Error("Expected tea.Quit message when pressing Esc on file selection screen")
-		}
+		assert.Equal(t, quitMsg, msg, "Expected tea.Quit message when pressing Esc on file selection screen")
 	}
 
 	// Model should be updated
-	if newModel == nil {
-		t.Error("Expected updated model, got nil")
-	}
+	assert.NotNil(t, newModel)
 }
 
 func TestSessionPersistence(t *testing.T) {
 	// Create temporary directory for testing
 	tmpDir, err := os.MkdirTemp("", "kagapass-session-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	// Override home directory for testing
@@ -350,9 +270,8 @@ func TestSessionPersistence(t *testing.T) {
 
 	// Create a mock database list with last used
 	configDir := filepath.Join(tmpDir, ".config", "kagapass")
-	if err := os.MkdirAll(configDir, 0o755); err != nil {
-		t.Fatalf("Failed to create config dir: %v", err)
-	}
+	err = os.MkdirAll(configDir, 0o755)
+	require.NoError(t, err)
 
 	// Create databases.json with a last used database
 	dbList := types.DatabaseList{
@@ -372,35 +291,27 @@ func TestSessionPersistence(t *testing.T) {
 	}
 
 	data, err := json.MarshalIndent(dbList, "", "  ")
-	if err != nil {
-		t.Fatalf("Failed to marshal database list: %v", err)
-	}
+	require.NoError(t, err)
 
 	dbPath := filepath.Join(configDir, "databases.json")
-	if err := os.WriteFile(dbPath, data, 0o600); err != nil {
-		t.Fatalf("Failed to write databases.json: %v", err)
-	}
+	err = os.WriteFile(dbPath, data, 0o600)
+	require.NoError(t, err)
 
 	// Create app model - should load the database list
 	app, err := NewAppModel()
-	if err != nil {
-		t.Fatalf("Failed to create app model: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Initialize the app - should trigger automatic unlock attempt
 	cmd := app.Init()
-	if cmd == nil {
-		t.Error("Expected Init() to return a command to unlock last used database, got nil")
-	} else {
+	if assert.NotNil(t, cmd, "Expected Init() to return a command to unlock last used database") {
 		// Execute the command to see what message it returns
 		cmd()
 
 		// TODO: This should be TryKeyringUnlockMsg for the test.kdbx database
 		// if unlockMsg, ok := msg.(TryKeyringUnlockMsg); ok {
-		// 	if unlockMsg.Database == nil {
-		// 		t.Error("Expected database in TryKeyringUnlockMsg")
-		// 	} else if unlockMsg.Database.Path != "/path/to/test.kdbx" {
-		// 		t.Errorf("Expected database path '/path/to/test.kdbx', got '%s'", unlockMsg.Database.Path)
+		// 	assert.NotNil(t, unlockMsg.Database, "Expected database in TryKeyringUnlockMsg")
+		// 	if unlockMsg.Database != nil {
+		// 		assert.Equal(t, "/path/to/test.kdbx", unlockMsg.Database.Path)
 		// 	}
 		// } else {
 		// 	t.Errorf("Expected TryKeyringUnlockMsg, got %T", msg)
@@ -411,9 +322,7 @@ func TestSessionPersistence(t *testing.T) {
 func TestDatabaseUnlockFlow(t *testing.T) {
 	// Create temporary directory for testing
 	tmpDir, err := os.MkdirTemp("", "kagapass-unlock-test-")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
+	require.NoError(t, err)
 	defer os.RemoveAll(tmpDir)
 
 	// Override home directory for testing
@@ -424,7 +333,7 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	// Create config directory
 	configDir := filepath.Join(tmpDir, ".config", "kagapass")
 	err = os.MkdirAll(configDir, 0o755)
-	assert.NoError(t, err, "Failed to create config dir")
+	require.NoError(t, err, "Failed to create config dir")
 
 	// Create a database list file with a test database
 	dbList := types.DatabaseList{
@@ -439,33 +348,24 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	}
 
 	dbListJSON, err := json.Marshal(dbList)
-	if err != nil {
-		t.Fatalf("Failed to marshal database list: %v", err)
-	}
+	require.NoError(t, err)
 
 	err = os.WriteFile(filepath.Join(configDir, "databases.json"), dbListJSON, 0o644)
-	if err != nil {
-		t.Fatalf("Failed to write database list: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Create empty config file
 	configJSON := `{"clipboard_clear_seconds": 30}`
 	err = os.WriteFile(filepath.Join(configDir, "config.json"), []byte(configJSON), 0o644)
-	if err != nil {
-		t.Fatalf("Failed to write config: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Create app model
 	app, err := NewAppModel()
-	if err != nil {
-		t.Fatalf("Failed to create app model: %v", err)
-	}
+	require.NoError(t, err)
 
 	// Step 1: Press Enter on the first database (simulates user selecting database)
 	app1, cmd1 := app.Update(tea.KeyMsg{Type: tea.KeyEnter})
 
-	if cmd1 == nil {
-		t.Error("Expected command from Enter key, got nil")
+	if !assert.NotNil(t, cmd1, "Expected command from Enter key") {
 		return
 	}
 
@@ -474,8 +374,8 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	msg1 := cmd1()
 
 	// Step 2: Handle the resulting message (should be DatabaseUnlockFailed)
-	if _, ok := msg1.(DatabaseUnlockFailed); !ok {
-		t.Errorf("Expected DatabaseUnlockFailed message, got %T", msg1)
+	_, ok := msg1.(DatabaseUnlockFailed)
+	if !assert.True(t, ok, "Expected DatabaseUnlockFailed message, got %T", msg1) {
 		return
 	}
 
@@ -483,12 +383,8 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 
 	// Verify we switched to password input screen
 	view := app2.View()
-	if !strings.Contains(view, "Enter Master Password") {
-		t.Error("Expected to switch to password input screen")
-	}
-	if !strings.Contains(view, "test.kdbx") {
-		t.Error("Expected password screen to show database name")
-	}
+	assert.Contains(t, view, "Enter Master Password")
+	assert.Contains(t, view, "test.kdbx")
 
 	// Verify the unlock flow is working correctly:
 	// 1. Enter key pressed on database
@@ -497,7 +393,5 @@ func TestDatabaseUnlockFlow(t *testing.T) {
 	// 4. App switches to password screen
 
 	// Verify cmd2 is nil (no further commands after screen switch)
-	if cmd2 != nil {
-		t.Error("Expected no command after switching to password screen")
-	}
+	assert.Nil(t, cmd2)
 }

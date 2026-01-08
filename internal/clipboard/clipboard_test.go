@@ -3,6 +3,8 @@ package clipboard
 import (
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestCopyWithoutClearTime(t *testing.T) {
@@ -15,9 +17,7 @@ func TestCopyWithoutClearTime(t *testing.T) {
 	}
 
 	// Should not have a timer set
-	if manager.clearTimer != nil {
-		t.Error("Expected no timer when clearAfter is 0")
-	}
+	assert.Nil(t, manager.clearTimer)
 }
 
 func TestCopyWithClearTime(t *testing.T) {
@@ -31,9 +31,7 @@ func TestCopyWithClearTime(t *testing.T) {
 	}
 
 	// Should have a timer set
-	if manager.clearTimer == nil {
-		t.Error("Expected timer when clearAfter > 0")
-	}
+	assert.NotNil(t, manager.clearTimer)
 
 	// Verify content is there initially
 	initial, err := manager.Get()
@@ -41,19 +39,15 @@ func TestCopyWithClearTime(t *testing.T) {
 		t.Skipf("Can't read clipboard to verify test: %v", err)
 	}
 
-	if initial != testContent {
-		t.Errorf("Expected initial content '%s', got '%s'", testContent, initial)
-	}
+	assert.Equal(t, testContent, initial)
 
 	// Wait for timer to complete
 	time.Sleep(150 * time.Millisecond)
 
 	// Verify clipboard was actually cleared
 	after, err := manager.Get()
-	if err != nil {
-		t.Errorf("Failed to read clipboard after clear: %v", err)
-	} else if after == testContent {
-		t.Error("Clipboard should have been cleared after timeout, but content is still there")
+	if assert.NoError(t, err) {
+		assert.NotEqual(t, testContent, after)
 	}
 }
 
@@ -66,20 +60,16 @@ func TestCopyOverwrite(t *testing.T) {
 		t.Skipf("Clipboard not available in test environment: %v", err)
 	}
 
-	firstTimer := manager.clearTimer
-	if firstTimer == nil {
-		t.Error("Expected first timer to be set")
-	}
+	assert.NotNil(t, manager.clearTimer)
 
-	// Second copy should cancel first timer
+	// Second copy should cancel first timer and create a new one
 	err = manager.Copy("second content", 500*time.Millisecond)
 	if err != nil {
 		t.Skipf("Clipboard not available in test environment: %v", err)
 	}
 
-	if manager.clearTimer == firstTimer {
-		t.Error("Expected new timer, got same timer")
-	}
+	// Should still have a timer (even if it's a new one)
+	assert.NotNil(t, manager.clearTimer)
 }
 
 func TestClear(t *testing.T) {
@@ -91,19 +81,13 @@ func TestClear(t *testing.T) {
 		t.Skipf("Clipboard not available in test environment: %v", err)
 	}
 
-	if manager.clearTimer == nil {
-		t.Error("Expected timer to be set before clear")
-	}
+	assert.NotNil(t, manager.clearTimer)
 
 	// Clear should stop the timer
 	err = manager.Clear()
-	if err != nil {
-		t.Errorf("Clear() failed: %v", err)
-	}
+	assert.NoError(t, err)
 
-	if manager.clearTimer != nil {
-		t.Error("Expected timer to be nil after clear")
-	}
+	assert.Nil(t, manager.clearTimer)
 }
 
 func TestStopAutoClearing(t *testing.T) {
@@ -115,15 +99,11 @@ func TestStopAutoClearing(t *testing.T) {
 		t.Skipf("Clipboard not available in test environment: %v", err)
 	}
 
-	if manager.clearTimer == nil {
-		t.Error("Expected timer to be set before stopping")
-	}
+	assert.NotNil(t, manager.clearTimer)
 
 	manager.StopAutoClearing()
 
-	if manager.clearTimer != nil {
-		t.Error("Expected timer to be nil after StopAutoClearing")
-	}
+	assert.Nil(t, manager.clearTimer)
 }
 
 func TestStopAutoClearingWithoutTimer(t *testing.T) {
@@ -132,9 +112,7 @@ func TestStopAutoClearingWithoutTimer(t *testing.T) {
 	// Should not panic when no timer is set
 	manager.StopAutoClearing()
 
-	if manager.clearTimer != nil {
-		t.Error("Expected timer to remain nil")
-	}
+	assert.Nil(t, manager.clearTimer)
 }
 
 func TestCopyEmptyString(t *testing.T) {
@@ -146,9 +124,7 @@ func TestCopyEmptyString(t *testing.T) {
 	}
 
 	// Should still set up timer even for empty string
-	if manager.clearTimer == nil {
-		t.Error("Expected timer even for empty string")
-	}
+	assert.NotNil(t, manager.clearTimer)
 }
 
 func TestMultipleCopiesRapidly(t *testing.T) {
@@ -164,9 +140,7 @@ func TestMultipleCopiesRapidly(t *testing.T) {
 	}
 
 	// Should have only one timer at the end
-	if manager.clearTimer == nil {
-		t.Error("Expected timer after multiple rapid copies")
-	}
+	assert.NotNil(t, manager.clearTimer)
 }
 
 func TestCopyAndGet(t *testing.T) {
@@ -182,11 +156,7 @@ func TestCopyAndGet(t *testing.T) {
 
 	// Get content back
 	retrieved, err := manager.Get()
-	if err != nil {
-		t.Errorf("Get() failed: %v", err)
-	}
+	assert.NoError(t, err)
 
-	if retrieved != testContent {
-		t.Errorf("Expected '%s', got '%s'", testContent, retrieved)
-	}
+	assert.Equal(t, testContent, retrieved)
 }

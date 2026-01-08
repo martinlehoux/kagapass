@@ -6,6 +6,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/martinlehoux/kagapass/internal/testor"
 	"github.com/martinlehoux/kagapass/internal/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestInputModeNavigationKeyConflicts(t *testing.T) {
@@ -13,9 +15,7 @@ func TestInputModeNavigationKeyConflicts(t *testing.T) {
 
 	// Enter input mode by pressing 'a'
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Fatal("Should be in input mode after pressing 'a'")
-	}
+	require.True(t, model.databaseInput.Focused(), "Should be in input mode after pressing 'a'")
 
 	// Test typing letters that might conflict with navigation
 	testLetters := []rune{'k', 'a', 'g', 'j', 'h', 'l'}
@@ -25,30 +25,24 @@ func TestInputModeNavigationKeyConflicts(t *testing.T) {
 		model, _ = model.Update(testor.KeyMsgRune(letter))
 
 		// Check if letter was added to input
-		if len(model.databaseInput.Value()) != initialLength+1 {
-			t.Errorf("Letter '%c' was not added to input. Expected length %d, got %d. Input: '%s'",
-				letter, initialLength+1, len(model.databaseInput.Value()), model.databaseInput.Value())
-		}
+		assert.Equal(t, initialLength+1, len(model.databaseInput.Value()),
+			"Letter '%c' was not added to input. Input: '%s'", letter, model.databaseInput.Value())
 
 		// Verify the letter is actually the one we typed
 		value := model.databaseInput.Value()
-		if len(value) > 0 && value[len(value)-1] != byte(letter) {
-			t.Errorf("Last character should be '%c', but got '%c'",
-				letter, value[len(value)-1])
+		if len(value) > 0 {
+			assert.Equal(t, byte(letter), value[len(value)-1],
+				"Last character should be '%c'", letter)
 		}
 
 		// Make sure we're still in input mode
-		if !model.databaseInput.Focused() {
-			t.Errorf("Should still be in input mode after typing '%c'", letter)
-		}
+		assert.True(t, model.databaseInput.Focused(),
+			"Should still be in input mode after typing '%c'", letter)
 	}
 
 	// Final check - input should contain all the letters except the first 'a' which was used to enter input mode
 	expectedInput := "kagjhl"
-	value := model.databaseInput.Value()
-	if value != expectedInput {
-		t.Errorf("Expected input text '%s', got '%s'", expectedInput, value)
-	}
+	assert.Equal(t, expectedInput, model.databaseInput.Value())
 }
 
 func TestNavigationKeysDisabledInInputMode(t *testing.T) {
@@ -61,9 +55,7 @@ func TestNavigationKeysDisabledInInputMode(t *testing.T) {
 
 	// Enter input mode
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Fatal("Should be in input mode")
-	}
+	require.True(t, model.databaseInput.Focused(), "Should be in input mode")
 
 	initialCursor := model.cursor
 
@@ -77,15 +69,12 @@ func TestNavigationKeysDisabledInInputMode(t *testing.T) {
 		model, _ = model.Update(tea.KeyMsg{Type: key})
 
 		// Cursor should not change when in input mode
-		if model.cursor != initialCursor {
-			t.Errorf("Cursor should not change in input mode for key %v. Was %d, now %d",
-				key, initialCursor, model.cursor)
-		}
+		assert.Equal(t, initialCursor, model.cursor,
+			"Cursor should not change in input mode for key %v", key)
 
 		// Should still be in input mode
-		if !model.databaseInput.Focused() {
-			t.Errorf("Should still be in input mode after pressing %v", key)
-		}
+		assert.True(t, model.databaseInput.Focused(),
+			"Should still be in input mode after pressing %v", key)
 	}
 
 	// Test vim-style navigation keys that should be treated as regular input
@@ -98,14 +87,12 @@ func TestNavigationKeysDisabledInInputMode(t *testing.T) {
 		model, _ = model.Update(testor.KeyMsgRune(key))
 
 		// Should add to input text
-		if len(model.databaseInput.Value()) != initialLength+1 {
-			t.Errorf("Vim key '%c' should be added as input, not used for navigation", key)
-		}
+		assert.Equal(t, initialLength+1, len(model.databaseInput.Value()),
+			"Vim key '%c' should be added as input, not used for navigation", key)
 
 		// Cursor position should not change for navigation
-		if model.cursor != initialCursor {
-			t.Errorf("Cursor should not move when typing '%c' in input mode", key)
-		}
+		assert.Equal(t, initialCursor, model.cursor,
+			"Cursor should not move when typing '%c' in input mode", key)
 	}
 }
 
@@ -114,9 +101,7 @@ func TestInputModeEscapeBehavior(t *testing.T) {
 
 	// Enter input mode
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Fatal("Should be in input mode")
-	}
+	require.True(t, model.databaseInput.Focused(), "Should be in input mode")
 
 	// Type some text including problematic letters
 	testText := "kagapass_database"
@@ -124,20 +109,13 @@ func TestInputModeEscapeBehavior(t *testing.T) {
 		model, _ = model.Update(testor.KeyMsgRune(char))
 	}
 
-	if model.databaseInput.Value() != testText {
-		t.Errorf("Expected input text '%s', got '%s'", testText, model.databaseInput.Value())
-	}
+	assert.Equal(t, testText, model.databaseInput.Value())
 
 	// Exit input mode with Esc
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
-	if model.databaseInput.Focused() {
-		t.Error("Should exit input mode with Esc")
-	}
-
-	if model.databaseInput.Value() != "" {
-		t.Errorf("Input text should be cleared on Esc, got '%s'", model.databaseInput.Value())
-	}
+	assert.False(t, model.databaseInput.Focused(), "Should exit input mode with Esc")
+	assert.Empty(t, model.databaseInput.Value(), "Input text should be cleared on Esc")
 }
 
 func TestNavigationWorksWhenNotInInputMode(t *testing.T) {
@@ -154,45 +132,31 @@ func TestNavigationWorksWhenNotInInputMode(t *testing.T) {
 
 	// Test 'j' for down
 	model, _ = model.Update(testor.KeyMsgRune('j'))
-	if model.cursor != initialCursor+1 {
-		t.Errorf("'j' should move cursor down. Expected %d, got %d", initialCursor+1, model.cursor)
-	}
+	assert.Equal(t, initialCursor+1, model.cursor, "'j' should move cursor down")
 
 	// Test 'k' for up
 	model, _ = model.Update(testor.KeyMsgRune('k'))
-	if model.cursor != initialCursor {
-		t.Errorf("'k' should move cursor up. Expected %d, got %d", initialCursor, model.cursor)
-	}
+	assert.Equal(t, initialCursor, model.cursor, "'k' should move cursor up")
 
 	// Make sure we're not in input mode
-	if model.databaseInput.Focused() {
-		t.Error("Should not be in input mode during navigation")
-	}
+	assert.False(t, model.databaseInput.Focused(), "Should not be in input mode during navigation")
 }
 
 func TestFileSelectInputModeToggling(t *testing.T) {
 	model := NewFileSelectModel(types.DatabaseList{}, unlockDatabase)
 
 	// Initially not in input mode
-	if model.databaseInput.Focused() {
-		t.Error("Should not be in input mode initially")
-	}
+	assert.False(t, model.databaseInput.Focused(), "Should not be in input mode initially")
 
 	// Enter input mode with 'a'
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Error("Should be in input mode after pressing 'a'")
-	}
+	assert.True(t, model.databaseInput.Focused(), "Should be in input mode after pressing 'a'")
 
 	// Exit with Esc
 	model, _ = model.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if model.databaseInput.Focused() {
-		t.Error("Should exit input mode with Esc")
-	}
+	assert.False(t, model.databaseInput.Focused(), "Should exit input mode with Esc")
 
 	// Enter again
 	model, _ = model.Update(testor.KeyMsgRune('a'))
-	if !model.databaseInput.Focused() {
-		t.Error("Should be able to re-enter input mode")
-	}
+	assert.True(t, model.databaseInput.Focused(), "Should be able to re-enter input mode")
 }
