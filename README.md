@@ -8,31 +8,11 @@ KagaPass is a Go-based TUI application designed for quick access to KeePass data
 
 ## Core Features
 
-### Multi-File Management
-- **Persistent File List**: Maintains a permanent list of KeePass database files
-- **Session Continuity**: Remembers and reopens the last used database in new sessions
-- **Quick Switching**: Easy navigation between different databases via file selection prompt
-
-### Global Fuzzy Search
-- **Real-time Search**: Results update as you type
-- **Case Insensitive**: Search without worrying about capitalization
-- **Fuzzy Matching**: Find entries even with partial or inexact queries
-- **Title-based**: Searches entry titles across all groups and folders
-
-### Entry Display & Navigation
-- **Path Context**: Shows entries as "Title (Group/Subgroup)" format
-- **Keyboard Navigation**: Vim-like movement through search results
-- **Quick Access**: Single-key shortcuts for common operations
-
-### Secure Clipboard Integration
-- **Auto-copy**: Quick username and password copying to clipboard
-- **Auto-clear**: Clipboard automatically cleared after 30 seconds
-- **Security**: No password echoing or logging
-
-### Session Persistence
-- **Linux Keyring Integration**: Uses system keyring to store master passwords
-- **Session-based**: Database remains accessible throughout Linux session
-- **Secure Storage**: Master passwords stored using OS-level security
+- **Multi-Database Management**: Persistent file list with session continuity - remembers and reopens your last database
+- **Fuzzy Search**: Real-time, case-insensitive search across all entries with partial matching
+- **Secure Clipboard**: Auto-copy credentials with configurable auto-clear timeout (default: 10s)
+- **Session Persistence**: Master passwords stored in Linux keyring - unlock once per session
+- **Keyboard-Driven**: Vim-like navigation with single-key shortcuts for all operations
 
 ## Keyboard Shortcuts
 
@@ -68,35 +48,11 @@ The application follows a clean architecture pattern with separate layers for UI
 
 ### Core Libraries
 
-#### TUI Framework
-- **[Bubble Tea](https://github.com/charmbracelet/bubbletea)**: Elm-inspired TUI framework
-  - Event-driven architecture perfect for real-time search
-  - Clean state management for multiple screens
-  - Excellent keyboard handling and composable components
-
-#### KeePass Integration
-- **[gokeepasslib](https://github.com/tobischo/gokeepasslib)**: Pure Go KeePass library
-  - Native KDBX v3/v4 format support
-  - No external dependencies on KeePass binaries
-  - Memory-safe handling of encrypted databases
-
-#### Fuzzy Search
-- **[fzf](https://github.com/junegunn/fzf) algorithm** or **[fuzzy](https://github.com/sahilm/fuzzy)**: Fast fuzzy matching
-  - Optimized for real-time search as-you-type
-  - Relevance scoring for better result ordering
-  - Case-insensitive matching with highlight support
-
-#### System Integration
-- **[keyring](https://github.com/99designs/keyring)**: Cross-platform keyring access
-  - Linux Secret Service integration
-  - Secure master password storage
-  - Session-based credential caching
-
-#### Clipboard Management
-- **[clipboard](https://github.com/atotto/clipboard)**: Cross-platform clipboard access
-  - Simple read/write operations
-  - Background cleanup goroutines
-  - Memory-safe password handling
+- **[Bubble Tea](https://github.com/charmbracelet/bubbletea)** + **[Lipgloss](https://github.com/charmbracelet/lipgloss)**: TUI framework with styling
+- **[gokeepasslib](https://github.com/tobischo/gokeepasslib)**: Pure Go KDBX v3/v4 parser
+- **[fuzzy](https://github.com/sahilm/fuzzy)**: Fast fuzzy search with relevance scoring
+- **[keyring](https://github.com/99designs/keyring)**: Linux Secret Service integration for password storage
+- **[clipboard](https://github.com/atotto/clipboard)**: Cross-platform clipboard with auto-clear support
 
 ### Security
 - Master passwords never written to disk
@@ -137,9 +93,9 @@ The application follows a clean architecture pattern with separate layers for UI
 ### Default Settings
 ```json
 {
-  "clipboard_clear_seconds": 30,
-  "search_debounce_ms": 100,
-  "max_search_results": 50,
+  "clipboard_clear_seconds": 10,
+  "search_debounce_ms": 10,
+  "max_search_results": 10,
   "session_timeout_hours": 0,
   "default_database_path": ""
 }
