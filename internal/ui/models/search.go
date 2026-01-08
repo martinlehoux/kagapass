@@ -100,6 +100,27 @@ func (m *SearchModel) Update(msg tea.Msg) (*SearchModel, tea.Cmd) {
 		case "ctrl+l":
 			m.searchInput = ""
 			m.search()
+		case "ctrl+w", "ctrl+h", "ctrl+backspace":
+			// Delete the previous word (Ctrl+W is standard Unix, Ctrl+H/Ctrl+Backspace varies by terminal)
+			if len(m.searchInput) > 0 {
+				// Trim trailing spaces first
+				trimmed := strings.TrimRight(m.searchInput, " ")
+				if len(trimmed) == 0 {
+					// If only spaces, clear everything
+					m.searchInput = ""
+				} else {
+					// Find the last space before the last word
+					lastSpace := strings.LastIndex(trimmed, " ")
+					if lastSpace == -1 {
+						// No space found, delete everything
+						m.searchInput = ""
+					} else {
+						// Keep everything up to and including the last space
+						m.searchInput = trimmed[:lastSpace+1]
+					}
+				}
+				m.search()
+			}
 		case "backspace":
 			if len(m.searchInput) > 0 {
 				m.searchInput = m.searchInput[:len(m.searchInput)-1]
