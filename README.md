@@ -38,6 +38,7 @@ KagaPass is a Go-based TUI application designed for quick access to KeePass data
 ### Entry Details View
 - `Ctrl+B`: Copy username to clipboard
 - `Ctrl+C`: Copy password to clipboard
+- `Ctrl+P`: Toggle password visibility
 - `Esc`: Return to search
 - `↑/↓` or `j/k`: Scroll through long notes
 
