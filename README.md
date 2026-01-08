@@ -115,6 +115,20 @@ The application follows a clean architecture pattern with separate layers for UI
 }
 ```
 
+## Release Process
+
+1. Update `CHANGELOG.md`:
+   - Move items from `[Unreleased]` to new version section `[X.Y.Z] - YYYY-MM-DD`
+   - Create new empty `[Unreleased]` section
+2. Commit and tag:
+   ```bash
+   git add CHANGELOG.md
+   git commit -m "release: vX.Y.Z"
+   git tag vX.Y.Z
+   git push origin main
+   git push --tags
+   ```
+
 ## Future Considerations
 - Password generation
 - Entry creation/editing
