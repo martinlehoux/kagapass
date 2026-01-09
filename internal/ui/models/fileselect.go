@@ -44,6 +44,9 @@ func (m *FileSelectModel) Update(msg tea.Msg) (*FileSelectModel, tea.Cmd) {
 	var cmd tea.Cmd
 
 	switch msg := msg.(type) {
+	case status.ClearStatusMsg:
+		m.status = status.Status{}
+		return m, nil
 	case tea.KeyMsg:
 		// Handle input mode first - takes priority over navigation
 		if m.databaseInput.Focused() {
@@ -166,17 +169,13 @@ func (m *FileSelectModel) addDatabase() (*FileSelectModel, tea.Cmd) {
 
 	// Validate path
 	if path == "" {
-		m.status = status.Error("Path cannot be empty")
-
-		return m, nil
+		return m, status.Set(&m.status, status.Error("Path cannot be empty"))
 	}
 
 	// Check if already in list
 	for _, db := range m.databases.Databases {
 		if db.Path == path {
-			m.status = status.Error("Database already in list")
-
-			return m, nil
+			return m, status.Set(&m.status, status.Error("Database already in list"))
 		}
 	}
 
@@ -191,11 +190,13 @@ func (m *FileSelectModel) addDatabase() (*FileSelectModel, tea.Cmd) {
 	m.cursor = len(m.databases.Databases) - 1
 	m.databaseInput.Blur()
 	m.databaseInput.Reset()
-	m.status = status.Success("Added database: " + newDB.Name)
 
-	return m, func() tea.Msg {
-		return UpdateDatabaseListMsg{DatabaseList: m.databases}
-	}
+	return m, tea.Batch(
+		func() tea.Msg {
+			return UpdateDatabaseListMsg{DatabaseList: m.databases}
+		},
+		status.Set(&m.status, status.Success("Added database: "+newDB.Name)),
+	)
 }
 
 func (m *FileSelectModel) removeDatabase() (*FileSelectModel, tea.Cmd) {
@@ -206,11 +207,13 @@ func (m *FileSelectModel) removeDatabase() (*FileSelectModel, tea.Cmd) {
 	deleted := m.databases.Databases[m.cursor]
 	m.databases.Databases = append(m.databases.Databases[:m.cursor], m.databases.Databases[m.cursor+1:]...)
 	m.cursor = max(0, m.cursor-1)
-	m.status = status.Success("Removed database: " + deleted.Name)
 
-	return m, func() tea.Msg {
-		return UpdateDatabaseListMsg{DatabaseList: m.databases}
-	}
+	return m, tea.Batch(
+		func() tea.Msg {
+			return UpdateDatabaseListMsg{DatabaseList: m.databases}
+		},
+		status.Set(&m.status, status.Success("Removed database: "+deleted.Name)),
+	)
 }
 
 // UpdateDatabaseListMsg is sent when the database list is modified.

@@ -45,6 +45,9 @@ func NewSearchModel(clipboard *clipboard.Clipboard, entries []types.Entry, viewD
 // Update implements tea.Model.
 func (m *SearchModel) Update(msg tea.Msg) (*SearchModel, tea.Cmd) {
 	switch msg := msg.(type) {
+	case status.ClearStatusMsg:
+		m.status = status.Status{}
+		return m, nil
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "up", "k":
@@ -71,12 +74,12 @@ func (m *SearchModel) Update(msg tea.Msg) (*SearchModel, tea.Cmd) {
 					if m.clipboardManager != nil && entry.Username != "" {
 						err := m.clipboardManager.Copy(entry.Username, 30*time.Second)
 						if err != nil {
-							m.status = status.Error("Failed to copy username")
+							return m, status.Set(&m.status, status.Error("Failed to copy username"))
 						} else {
-							m.status = status.Success("Username copied to clipboard (will clear in 30s)")
+							return m, status.Set(&m.status, status.Success("Username copied to clipboard (will clear in 30s)"))
 						}
 					} else {
-						m.status = status.Error("No username to copy")
+						return m, status.Set(&m.status, status.Error("No username to copy"))
 					}
 				}
 			}
@@ -88,12 +91,12 @@ func (m *SearchModel) Update(msg tea.Msg) (*SearchModel, tea.Cmd) {
 					if m.clipboardManager != nil && entry.Password != "" {
 						err := m.clipboardManager.Copy(entry.Password, 30*time.Second)
 						if err != nil {
-							m.status = status.Error("Failed to copy password")
+							return m, status.Set(&m.status, status.Error("Failed to copy password"))
 						} else {
-							m.status = status.Success("Password copied to clipboard (will clear in 30s)")
+							return m, status.Set(&m.status, status.Success("Password copied to clipboard (will clear in 30s)"))
 						}
 					} else {
-						m.status = status.Error("No password to copy")
+						return m, status.Set(&m.status, status.Error("No password to copy"))
 					}
 				}
 			}

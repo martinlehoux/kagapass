@@ -36,6 +36,9 @@ func NewDetailsModel(clipboard *clipboard.Clipboard, entry types.Entry) *Details
 // Update implements tea.Model.
 func (m *DetailsModel) Update(msg tea.Msg) (*DetailsModel, tea.Cmd) {
 	switch msg := msg.(type) {
+	case status.ClearStatusMsg:
+		m.status = status.Status{}
+		return m, nil
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "up", "k":
@@ -49,30 +52,30 @@ func (m *DetailsModel) Update(msg tea.Msg) (*DetailsModel, tea.Cmd) {
 			if m.clipboard != nil && m.entry.Username != "" {
 				err := m.clipboard.Copy(m.entry.Username, 30*time.Second)
 				if err != nil {
-					m.status = status.Error("Failed to copy username")
+					return m, status.Set(&m.status, status.Error("Failed to copy username"))
 				} else {
-					m.status = status.Success("Username copied to clipboard (will clear in 30s)")
+					return m, status.Set(&m.status, status.Success("Username copied to clipboard (will clear in 30s)"))
 				}
 			} else {
-				m.status = status.Error("No username to copy")
+				return m, status.Set(&m.status, status.Error("No username to copy"))
 			}
 		case "ctrl+c":
 			if m.clipboard != nil && m.entry.Password != "" {
 				err := m.clipboard.Copy(m.entry.Password, 30*time.Second)
 				if err != nil {
-					m.status = status.Error("Failed to copy password")
+					return m, status.Set(&m.status, status.Error("Failed to copy password"))
 				} else {
-					m.status = status.Success("Password copied to clipboard (will clear in 30s)")
+					return m, status.Set(&m.status, status.Success("Password copied to clipboard (will clear in 30s)"))
 				}
 			} else {
-				m.status = status.Error("No password to copy")
+				return m, status.Set(&m.status, status.Error("No password to copy"))
 			}
 		case "ctrl+p":
 			m.showPassword = !m.showPassword
 			if m.showPassword {
-				m.status = status.Success("Password revealed")
+				return m, status.Set(&m.status, status.Success("Password revealed"))
 			} else {
-				m.status = status.Success("Password hidden")
+				return m, status.Set(&m.status, status.Success("Password hidden"))
 			}
 		}
 	}
