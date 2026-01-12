@@ -80,15 +80,16 @@ func collectEntriesFromGroup(group *gokeepasslib.Group, groupPath string) []type
 		}
 
 		entryData := types.Entry{
-			Raw:      entry,
-			Group:    groupPath,
-			Title:    "",
-			Username: "",
-			Password: "",
-			URL:      "",
-			Notes:    "",
-			Created:  time.Time{},
-			Modified: time.Time{},
+			Raw:          entry,
+			Group:        groupPath,
+			Title:        "",
+			Username:     "",
+			Password:     "",
+			URL:          "",
+			Notes:        "",
+			Created:      time.Time{},
+			Modified:     time.Time{},
+			CustomFields: make(map[string]string),
 		}
 
 		// Extract common fields
@@ -104,6 +105,9 @@ func collectEntriesFromGroup(group *gokeepasslib.Group, groupPath string) []type
 				entryData.URL = value.Value.Content
 			case "Notes":
 				entryData.Notes = value.Value.Content
+			default:
+				// Collect custom fields (non-standard fields)
+				entryData.CustomFields[value.Key] = value.Value.Content
 			}
 		}
 

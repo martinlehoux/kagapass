@@ -21,15 +21,16 @@ type DatabaseList struct {
 
 // Entry represents a KeePass entry with additional display information.
 type Entry struct {
-	Title    string
-	Username string
-	Password string
-	URL      string
-	Notes    string
-	Group    string
-	Modified time.Time
-	Created  time.Time
-	Raw      gokeepasslib.Entry
+	Title        string
+	Username     string
+	Password     string
+	URL          string
+	Notes        string
+	Group        string
+	Modified     time.Time
+	Created      time.Time
+	CustomFields map[string]string
+	Raw          gokeepasslib.Entry
 }
 
 // Config holds application configuration.

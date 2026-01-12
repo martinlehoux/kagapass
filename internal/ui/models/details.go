@@ -127,6 +127,16 @@ func (m *DetailsModel) View() string {
 		b.WriteString("\n")
 	}
 
+	// Custom fields section
+	if len(m.entry.CustomFields) > 0 {
+		b.WriteString("Custom Fields:\n")
+		for key, value := range m.entry.CustomFields {
+			b.WriteString(fmt.Sprintf("  %s: %s\n", key, value))
+		}
+
+		b.WriteString("\n")
+	}
+
 	// Timestamps
 	if !m.entry.Modified.IsZero() {
 		b.WriteString(fmt.Sprintf("Modified: %s\n", m.entry.Modified.Format("2006-01-02 15:04:05")))
