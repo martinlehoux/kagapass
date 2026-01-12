@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-01-13
+
+### Added
+- Custom field display in entry details view
+
+### Changed
+- Status messages now auto-discard after timeout
+- Test suite refactored to use testify for improved readability
+
+### Fixed
+- Test suite fixes and improvements
+
 ## [1.3.0] - 2026-01-08
 
 ### Changed
