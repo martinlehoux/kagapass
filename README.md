@@ -130,21 +130,24 @@ The application follows a clean architecture pattern with separate layers for UI
    git push --tags
    ```
 
-## Future Considerations
-- Password generation
-- Entry creation/editing
-- TOTP support
-- Custom field display
-- Multi-database search
+## TODO
+
+- [ ] Add entry editing functionality
+- [ ] Implement password generation
+  - [ ] Basic generation (crypto/rand, 20-char, Ctrl+G in details view, copy to clipboard)
+  - [ ] In-memory updates (track modified entries, refresh UI on generation)
+  - [ ] Database persistence (save on clean exit, confirmation prompt, no save on crash)
+- [ ] Implement TOTP support
+- [ ] Implement multi-database search
+- [x] Add entry creation functionality
+- [x] Add custom field display
+
+Technical debt:
 - Backup verification
 - Tea Model reference vs value
 - fmt.Errorf
 - password input
 - open previous database
-- Performance
-  - Database unlock: < 2 seconds
-  - Search response: < 100ms for databases with 1000+ entries
-  - Memory usage: < 50MB per open database
 
 ## Resources
 
